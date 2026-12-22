@@ -1,0 +1,44 @@
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/settings.json
+.idea/
+*.iml
+
+# Environment & Secrets (NEVER commit real credentials)
+.env
+.env.local
+.env.*.local
+*.env
+!.env.example
+!backend/.env.example
+!mobile/.env.example
+
+# Backend (Maven / Java)
+backend/target/
+backend/.mvn/wrapper/maven-wrapper.jar
+*.log
+hs_err_pid*
+
+# Mobile (Expo / Node / React Native)
+mobile/node_modules/
+mobile/.expo/
+mobile/dist/
+mobile/web-build/
+mobile/expo-env.d.ts
+mobile/.kotlin/
+mobile/android/
+mobile/ios/
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.orig.*
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+
+# Misc
+tmp/
+*.tmp
