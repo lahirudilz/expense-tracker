@@ -1,29 +1,24 @@
 # Project Status
 
-- **Current Phase:** Phase 1 — Complete (awaiting user verification on physical iOS device & approval for Phase 2)
+- **Current Phase:** Phase 2 (Database & Authentication) — Complete (awaiting user approval for Phase 3)
 - **Last Updated:** 2026-12-23
-- **Overall Progress:** Monorepo foundation, Dockerized PostgreSQL 17, Spring Boot 4.2 health API, and Expo SDK 58 mobile landing screen are scaffolded and verified.
+- **Overall Progress:** Flyway `V1` schema (`users`, `refresh_tokens`), JWT + rotating refresh token auth, user profile APIs, Expo SecureStore integration, and mobile Login/Register/Profile screens are implemented and verified.
 
 ## Confirmed Technical Decisions
 - **JDK:** JDK `25.0.1 LTS` locally, targeting Java `21` bytecode (`<java.version>21</java.version>`) for portability.
-- **Database:** `postgres:17-alpine` via Docker Compose (`expense-tracker-postgres`, port `5432`).
-- **JWT Library:** `io.jsonwebtoken` (`jjwt`) `0.12.6` (resolved cleanly with Spring Boot `4.2.1`; wired in Phase 3).
+- **Database:** `postgres:17-alpine` via Docker Compose (`expense-tracker-postgres`, port `5432`) + Flyway migrations (`ddl-auto: validate`).
+- **JWT Library:** `io.jsonwebtoken` (`jjwt`) `0.12.6` (HS256 short-lived access tokens) + SHA-256 hashed opaque refresh tokens with family-based reuse detection (`@Transactional(noRollbackFor = AppException.class)`).
 - **Mobile Testing Target:** Physical **iOS** device via Expo Go / dev build over LAN Wi-Fi (`http://10.171.71.49:8080/api/v1` in local gitignored `mobile/.env`).
 
-## Verified Checks (Phase 1 — 2026-12-23)
-- `docker compose up -d`: `expense-tracker-postgres` (`postgres:17-alpine`) **Up & healthy** on `5432`.
-- `mvn test`: **3/3 passed** (`HealthControllerTest`: DB UP `200`, DB DOWN `503`, private route protected `403`).
-- `mvn package -DskipTests`: **BUILD SUCCESS** (Spring Boot `4.2.1` + Flyway + OpenAPI `3.2.0` + `jjwt 0.12.6`).
-- Live Spring Boot smoke test vs. PostgreSQL:
-  - `GET http://localhost:8080/api/v1/health` → **HTTP 200** (`status: UP`, `database: UP`).
-  - `GET http://10.171.71.49:8080/api/v1/health` → **HTTP 200** over LAN IPv4.
-  - `GET http://localhost:8080/actuator/health` → **HTTP 200** (`UP`).
-  - `GET http://localhost:8080/v3/api-docs` → **HTTP 200** (798 bytes).
+## Verified Checks (Phase 2 — 2026-12-23)
+- `mvn test -B` (`backend/`): **13/13 passed** (`0` failures, `0` errors, `0` skipped):
+  - `AuthAndProfileIntegrationTest` (Testcontainers `postgres:17-alpine`, Flyway `V1`, `ddl-auto: validate`): **2/2 passed** — full register, profile read/update, refresh rotation, reuse detection revoking token family, logout, and cross-user isolation + `401` on unauthenticated `/api/v1/users/me`.
+  - `AuthServiceTest` (JUnit 5 + Mockito): **4/4 passed** — duplicate email `409`, bad password `401`, refresh rotation, family revocation on reuse.
+  - `JwtServiceTest`: **4/4 passed** — HS256 token issue/parse, tampered token rejection, SHA-256 refresh hashing, key length validation.
+  - `HealthControllerTest` (`@WebMvcTest`): **3/3 passed** — health `200`/`503` and `401` on unauthenticated `/api/v1/users/me`.
 - Mobile (`mobile/`):
-  - `npx tsc --noEmit` → **Exit 0** (strict TypeScript 6.0; deprecated `baseUrl` removed in favor of `"./src/*"`).
-  - `npx expo install --check` → **Exit 0** (all SDK 58 dependencies up to date).
-  - `npx expo export --platform ios` → **Exit 0** (1494 modules bundled cleanly into Hermes bytecode).
-- Note: Interactive Expo Go QR scan on the physical iOS device and Windows Firewall rule (if needed) are ready for the user to run locally.
+  - `npx expo export --platform ios` → **Exit 0** (1507 modules bundled into Hermes bytecode).
+  - `npx tsc --noEmit` → **Exit 0** (strict TypeScript; experimental `typedRoutes` removed from `app.json`).
 
 ## Workspace & Tooling Snapshot
 - **Workspace:** `d:\APPS\expense-tracker` (Git repo initialized; `.env` and `mobile/.env` verified gitignored).
@@ -37,8 +32,8 @@
 ## Phase Checklist
 - [x] **Phase 0:** Workspace inspection, risk review, compatible version research, `AGENTS.md` + `docs/*` created.
 - [x] **Phase 1:** Environment setup, repo scaffolding (`mobile/`, `backend/`, `infrastructure/`, `docker-compose.yml`, `.env.example`, `README.md`), `GET /api/v1/health`, mobile landing screen & verification.
-- [ ] **Phase 2:** PostgreSQL & Flyway initial migrations.
-- [ ] **Phase 3:** Authentication & user management.
+- [x] **Phase 2:** PostgreSQL & Flyway `V1` (`users`, `refresh_tokens`), JWT + rotating refresh tokens, logout & profile APIs, Expo SecureStore, Login/Register/Profile screens, auth & isolation tests.
+- [ ] **Phase 3:** Category & transaction management (`categories`, `transactions` Flyway migrations, default category seeding, CRUD/filtering/pagination, mobile UI).
 - [ ] **Phase 4:** Transaction & category management.
 - [ ] **Phase 5:** Dashboard & budget management.
 - [ ] **Phase 6:** Financial analytics.
@@ -48,4 +43,4 @@
 - [ ] **Phase 10:** Cloud deployment & production Android/iOS builds.
 
 ## Next Step
-- **Phase 2:** Create Flyway migrations (`V1__initial_schema.sql`) for `users`, `refresh_tokens`, `categories`, `transactions`, `budgets`, and `recurring_rules` with all constraints, checks, partial unique indexes, and an automated schema verification test against PostgreSQL.
+- **Phase 3:** Implement Category & Transaction management (`V2__create_categories_and_transactions.sql`, default income/expense category seeding on registration, CRUD + search/filter/pagination APIs, strict positive `BigDecimal` validation, and mobile Transactions/Categories screens).

@@ -1,5 +1,8 @@
 package com.expensetracker.common.health;
 
+import com.expensetracker.security.JwtAuthenticationFilter;
+import com.expensetracker.security.JwtService;
+import com.expensetracker.security.RestAuthenticationEntryPoint;
 import com.expensetracker.security.SecurityConfig;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -15,7 +18,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(HealthController.class)
-@Import(SecurityConfig.class)
+@Import({SecurityConfig.class, JwtAuthenticationFilter.class, RestAuthenticationEntryPoint.class})
 class HealthControllerTest {
 
     @Autowired
@@ -23,6 +26,9 @@ class HealthControllerTest {
 
     @MockitoBean
     private JdbcTemplate jdbcTemplate;
+
+    @MockitoBean
+    private JwtService jwtService;
 
     @Test
     void healthEndpointReturnsUpWhenDatabaseIsReachable() throws Exception {
@@ -49,7 +55,8 @@ class HealthControllerTest {
 
     @Test
     void privateEndpointsRequireAuthentication() throws Exception {
-        mockMvc.perform(get("/api/v1/transactions"))
-                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/v1/users/me"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.error").value("UNAUTHORIZED"));
     }
 }

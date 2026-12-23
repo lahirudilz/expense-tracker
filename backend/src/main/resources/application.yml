@@ -41,6 +41,10 @@ springdoc:
 
 app:
   version: 0.1.0-SNAPSHOT
+  jwt:
+    secret: ${JWT_SECRET}
+    access-expiration-minutes: ${JWT_ACCESS_EXPIRATION_MINUTES:15}
+    refresh-expiration-days: ${JWT_REFRESH_EXPIRATION_DAYS:30}
   security:
     swagger-public: false
   cors:

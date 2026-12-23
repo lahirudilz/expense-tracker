@@ -34,9 +34,9 @@ Lightweight log of significant technical decisions. Update whenever a major deci
 
 ## ADR-005: Hashed Refresh Token Rotation with Reuse Detection
 - **Date:** 2026-12-23
-- **Status:** Accepted
+- **Status:** Accepted (Implemented in Phase 2)
 - **Context:** Mobile apps need persistent sessions without storing long-lived bearer secrets in plaintext.
-- **Decision:** Issue short-lived JWT access tokens + opaque refresh tokens stored only as SHA-256 hashes in `refresh_tokens` with a `token_family_id`. Rotating revokes the old token; reusing an already-revoked token revokes the entire family. Mobile stores tokens in `expo-secure-store` and coordinates refreshes with a single-flight Axios queue.
+- **Decision:** Issue short-lived JWT access tokens + opaque refresh tokens stored only as SHA-256 hashes in `refresh_tokens` with a `token_family_id`. Rotating revokes the old token; reusing an already-revoked token revokes the entire family inside `@Transactional(noRollbackFor = AppException.class)` so the revocation commits even when throwing `401`. Mobile stores tokens in `expo-secure-store` and coordinates refreshes with a single-flight Axios queue.
 - **Consequences:** Strong protection against stolen refresh tokens while keeping mobile UX seamless.
 
 ## ADR-006: Expo SDK 58 Managed Workflow (Feature-Based Architecture)
